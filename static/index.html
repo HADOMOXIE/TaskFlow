@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+          content="TaskFlow assignment management dashboard">
+    <title>TaskFlow | Assignment Management</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="icon" href="data:,">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-icon">TF</div>
+        <div>
+            <strong>TaskFlow</strong>
+            <small>Assignment Management</small>
+        </div>
+    </div>
+    <div id="connection-status" role="status">
+        Connecting...
+    </div>
+</header>
+
+<main class="container">
+
+    <section class="page-heading">
+        <div>
+            <p class="eyebrow">OPERATIONS WORKSPACE</p>
+            <h1>Assignment overview</h1>
+            <p>Monitor, route and manage contributor assignments.</p>
+        </div>
+        <button id="create-task-btn" class="primary">
+            + Create task
+        </button>
+    </section>
+
+    <div id="notification" role="status" hidden></div>
+
+    <section class="metrics" aria-label="Task statistics">
+        <article class="metric">
+            <span>Total tasks</span>
+            <strong id="total-count">0</strong>
+        </article>
+        <article class="metric">
+            <span>Routing in progress</span>
+            <strong id="routing-count">0</strong>
+        </article>
+        <article class="metric">
+            <span>Accepted assignments</span>
+            <strong id="accepted-count">0</strong>
+        </article>
+        <article class="metric">
+            <span>Needs attention</span>
+            <strong id="attention-count">0</strong>
+        </article>
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Task queue</h2>
+                <p>Manage automatic routing and manual intervention.</p>
+            </div>
+            <button id="refresh-btn" class="secondary">
+                Refresh
+            </button>
+        </div>
+
+        <div class="filters">
+            <input id="search-input"
+                   type="search"
+                   aria-label="Search tasks"
+                   placeholder="Search tasks...">
+
+            <select id="status-filter" aria-label="Filter by status">
+                <option value="all">All statuses</option>
+                <option value="draft">Draft</option>
+                <option value="routing">Routing</option>
+                <option value="offered">Offered</option>
+                <option value="accepted">Accepted</option>
+                <option value="declined">Declined</option>
+                <option value="failed">Failed</option>
+                <option value="no_match">No match</option>
+            </select>
+
+            <select id="priority-filter" aria-label="Filter by priority">
+                <option value="all">All priorities</option>
+                <option value="Urgent">Urgent</option>
+                <option value="High">High</option>
+                <option value="Normal">Normal</option>
+                <option value="Low">Low</option>
+            </select>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Task</th>
+                        <th>Expertise</th>
+                        <th>Priority</th>
+                        <th>Age</th>
+                        <th>Status</th>
+                        <th>Contributor</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="task-table">
+                    <tr>
+                        <td colspan="7">Loading tasks...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="table-footer" class="panel-footer"></div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Contributor directory</h2>
+                <p>Available expertise across the contributor pool.</p>
+            </div>
+        </div>
+        <div id="contributor-list" class="contributors"></div>
+    </section>
+
+    <footer>
+        TaskFlow &middot; Local assignment management workspace
+    </footer>
+
+</main>
+
+<dialog id="create-dialog">
+    <form id="create-form">
+        <div class="dialog-heading">
+            <h2>Create a task</h2>
+            <button type="button"
+                    class="close-btn"
+                    data-close="create-dialog"
+                    aria-label="Close">&times;</button>
+        </div>
+
+        <label for="task-title">Task title</label>
+        <input id="task-title" name="title"
+               maxlength="200" required
+               placeholder="Enter task title">
+
+        <label for="task-description">Description</label>
+        <textarea id="task-description"
+                  name="description"
+                  rows="4"
+                  placeholder="Describe the task"></textarea>
+
+        <label for="task-expertise">Required expertise</label>
+        <select id="task-expertise" name="expertise" required>
+            <option>Finance</option>
+            <option>Healthcare</option>
+            <option>Data Analysis</option>
+            <option>Operations</option>
+        </select>
+
+        <label for="task-priority">Priority</label>
+        <select id="task-priority" name="priority">
+            <option>Low</option>
+            <option selected>Normal</option>
+            <option>High</option>
+            <option>Urgent</option>
+        </select>
+
+        <div class="dialog-actions">
+            <button type="button" class="secondary"
+                    data-close="create-dialog">Cancel</button>
+            <button type="submit" class="primary">
+                Create task
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="routing-dialog">
+    <form id="routing-form">
+        <div class="dialog-heading">
+            <h2>Automatic routing</h2>
+            <button type="button" class="close-btn"
+                    data-close="routing-dialog"
+                    aria-label="Close">&times;</button>
+        </div>
+
+        <p id="routing-task-name"></p>
+        <input type="hidden" id="routing-task-id">
+
+        <label for="routing-scenario">Simulation scenario</label>
+        <select id="routing-scenario">
+            <option value="random">Normal operation</option>
+            <option value="match">Successful match</option>
+            <option value="slow">Slow response</option>
+            <option value="no_match">No match</option>
+            <option value="unresolved">Unresolved request</option>
+        </select>
+
+        <p class="help-text">
+            Simulation controls are provided for testing.
+            During normal operation, pending requests do not
+            reveal their eventual outcome.
+        </p>
+
+        <div class="dialog-actions">
+            <button type="button" class="secondary"
+                    data-close="routing-dialog">Cancel</button>
+            <button type="submit" class="primary">
+                Start routing
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="assign-dialog">
+    <form id="assign-form">
+        <div class="dialog-heading">
+            <h2>Manual assignment</h2>
+            <button type="button" class="close-btn"
+                    data-close="assign-dialog"
+                    aria-label="Close">&times;</button>
+        </div>
+
+        <p id="assign-task-name"></p>
+        <input type="hidden" id="assign-task-id">
+
+        <label for="assign-contributor">
+            Eligible contributor
+        </label>
+        <select id="assign-contributor" required></select>
+
+        <p class="help-text">
+            Manual assignment supersedes pending routing
+            requests and replaces any outstanding offer.
+        </p>
+
+        <div class="dialog-actions">
+            <button type="button" class="secondary"
+                    data-close="assign-dialog">Cancel</button>
+            <button type="submit" class="primary">
+                Assign contributor
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="history-dialog">
+    <div class="dialog-heading">
+        <h2>Task history</h2>
+        <button type="button" class="close-btn"
+                data-close="history-dialog"
+                aria-label="Close">&times;</button>
+    </div>
+    <div id="history-content"></div>
+    <div class="dialog-actions">
+        <button type="button" class="secondary"
+                data-close="history-dialog">Close</button>
+    </div>
+</dialog>
+
+</body>
+</html>
