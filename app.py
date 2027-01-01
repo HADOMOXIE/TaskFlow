@@ -1,3 +1,4 @@
+import os
 import json
 import logging
 import sqlite3
@@ -14,8 +15,8 @@ import routing
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
-HOST = "127.0.0.1"
-PORT = 8000
+HOST = os.environ.get("HOST", "127.0.0.1")
+PORT = int(os.environ.get("PORT", "8000"))
 
 
 def dashboard_data():

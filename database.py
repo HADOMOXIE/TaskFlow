@@ -1,9 +1,10 @@
+import os
 import sqlite3
 import time
 from pathlib import Path
 from contextlib import contextmanager
 
-DB_PATH = Path(__file__).resolve().parent / "taskflow.db"
+DB_PATH = Path(os.environ.get("DB_PATH", str(Path(__file__).resolve().parent / "taskflow.db")))
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS contributors (
